@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Intel Core Ultra Lab</title>
+<style>
+body{background:#101827;color:#eef5ff;font-family:Arial;margin:0;padding:24px}
+main{max-width:900px;margin:auto}
+section{background:#1b2940;padding:20px;border-radius:14px;margin:16px 0}
+button,input{padding:12px;border-radius:8px;border:0;margin:5px}
+button{background:#087ee5;color:white}
+</style>
+</head>
+<body>
+<main>
+<h1>INTEL CORE ULTRA LAB</h1>
+<p>Online processor architecture and simulation workspace.</p>
+<section>
+<h2>Processor catalogue</h2>
+<input id="search" placeholder="Search Core Ultra processors">
+<div id="results">Loading catalogue...</div>
+</section>
+<section>
+<h2>Processor model</h2>
+<p id="status">Ready</p>
+<button onclick="runModel()">Run processor test</button>
+<pre id="output"></pre>
+</section>
+</main>
+<script>
+let chips=[];
+async function load(){
+try{
+const r=await fetch('/processors.json');
+chips=await r.json();
+show();
+}catch(e){
+document.getElementById('results').textContent='Catalogue unavailable';
+}}
+function show(){
+const q=document.getElementById('search').value.toLowerCase();
+document.getElementById('results').innerHTML=chips
+.filter(x=>JSON.stringify(x).toLowerCase().includes(q))
+.map(x=>'<p><b>'+x.name+'</b> — '+x.family+'</p>').join('');
+}
+document.getElementById('search').addEventListener('input',show);
+function runModel(){
+let n=0;
+for(let i=0;i<1000000;i++)n=(n+i)%1000000007;
+document.getElementById('output').textContent=
+'Simulation completed.\nIterations: 1,000,000\nResult: '+n+
+'\nNote: This is a software benchmark, not physical Intel CPU emulation.';
+}
+load();
+</script>
+</body>
+</html>
