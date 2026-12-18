@@ -5,53 +5,104 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Intel Core Ultra Lab</title>
 <style>
-body{background:#101827;color:#eef5ff;font-family:Arial;margin:0;padding:24px}
-main{max-width:900px;margin:auto}
-section{background:#1b2940;padding:20px;border-radius:14px;margin:16px 0}
-button,input{padding:12px;border-radius:8px;border:0;margin:5px}
-button{background:#087ee5;color:white}
+body{background:#101827;color:#eef5ff;font-family:Arial,sans-serif;margin:0;padding:20px}
+main{max-width:1100px;margin:auto}
+section{background:#1b2940;padding:18px;border-radius:12px;margin:16px 0}
+input,button{padding:12px;border:0;border-radius:7px;margin:5px}
+input{width:min(90%,500px)}
+button{background:#087ee5;color:white;cursor:pointer}
+table{width:100%;border-collapse:collapse;margin-top:14px}
+th,td{text-align:left;padding:9px;border-bottom:1px solid #40516b}
+td{font-size:14px}
+tr:hover{background:#263955}
+pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.small{color:#aebed3;font-size:13px}
 </style>
 </head>
 <body>
 <main>
 <h1>INTEL CORE ULTRA LAB</h1>
-<p>Online processor architecture and simulation workspace.</p>
+<p>Mobile-friendly processor catalogue and software research workspace.</p>
+
 <section>
 <h2>Processor catalogue</h2>
-<input id="search" placeholder="Search Core Ultra processors">
-<div id="results">Loading catalogue...</div>
+<p id="count" class="small">Loading processor data...</p>
+<input id="search" placeholder="Search model, generation, cores, memory...">
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Processor</th><th>Code name</th><th>Cores</th><th>Threads</th><th>Max turbo</th><th>Status</th></tr></thead>
+<tbody id="results"></tbody>
+</table>
+</div>
+<p id="empty"></p>
 </section>
+
 <section>
-<h2>Processor model</h2>
-<p id="status">Ready</p>
-<button onclick="runModel()">Run processor test</button>
+<h2>Processor specifications</h2>
+<p id="selected">Select a processor from the catalogue.</p>
+<pre id="details"></pre>
+</section>
+
+<section>
+<h2>Software benchmark</h2>
+<p class="small">This tests JavaScript execution on the device running the browser. It does not emulate Intel hardware.</p>
+<button id="run">Run benchmark</button>
 <pre id="output"></pre>
 </section>
+
+<p class="small">Catalogue source: toUpperCase78/intel-processors, version 1.10. See the included upstream license.</p>
 </main>
 <script>
 let chips=[];
+const $=id=>document.getElementById(id);
+function field(x,key){return x.specs?.[key]||"—";}
+function render(){
+ const q=$("search").value.toLowerCase();
+ const matches=chips.filter(x=>JSON.stringify(x).toLowerCase().includes(q));
+ $("count").textContent=`${matches.length} of ${chips.length} processors`;
+ $("empty").textContent=matches.length?"":"No matching processors.";
+ const body=$("results");
+ body.replaceChildren();
+ for(const x of matches){
+  const tr=document.createElement("tr");
+  const values=[
+   x.name,x.family,field(x,"Cores"),field(x,"Threads"),
+   field(x,"Max. Turbo Freq.(GHz)"),field(x,"Status")
+  ];
+  values.forEach((value,i)=>{
+   const td=document.createElement("td");
+   td.textContent=value;
+   tr.appendChild(td);
+  });
+  tr.tabIndex=0;
+  tr.style.cursor="pointer";
+  tr.addEventListener("click",()=>select(x));
+  tr.addEventListener("keydown",e=>{if(e.key==="Enter")select(x);});
+  body.appendChild(tr);
+ }
+}
+function select(x){
+ $("selected").textContent=x.name;
+ $("details").textContent=JSON.stringify(x.specs,null,2);
+}
 async function load(){
-try{
-const r=await fetch('/processors.json');
-chips=await r.json();
-show();
-}catch(e){
-document.getElementById('results').textContent='Catalogue unavailable';
-}}
-function show(){
-const q=document.getElementById('search').value.toLowerCase();
-document.getElementById('results').innerHTML=chips
-.filter(x=>JSON.stringify(x).toLowerCase().includes(q))
-.map(x=>'<p><b>'+x.name+'</b> — '+x.family+'</p>').join('');
+ try{
+  const response=await fetch("/processors.json");
+  if(!response.ok)throw Error("HTTP "+response.status);
+  chips=await response.json();
+  render();
+ }catch(e){
+  $("count").textContent="Catalogue unavailable: "+e.message;
+ }
 }
-document.getElementById('search').addEventListener('input',show);
-function runModel(){
-let n=0;
-for(let i=0;i<1000000;i++)n=(n+i)%1000000007;
-document.getElementById('output').textContent=
-'Simulation completed.\nIterations: 1,000,000\nResult: '+n+
-'\nNote: This is a software benchmark, not physical Intel CPU emulation.';
-}
+$("search").addEventListener("input",render);
+$("run").addEventListener("click",()=>{
+ let n=0;
+ const start=performance.now();
+ for(let i=0;i<1000000;i++)n=(n+i)%1000000007;
+ $("output").textContent=
+  `Completed 1,000,000 iterations\nResult: ${n}\nElapsed: ${(performance.now()-start).toFixed(2)} ms\nBrowser benchmark only; not Intel CPU emulation.`;
+});
 load();
 </script>
 </body>
